@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>82-0 Basketball Simulator</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --accent: #3b82f6;
+            --accent-hover: #2563eb;
+            --text: #f8fafc;
+            --text-muted: #94a3b8;
+            --success: #22c55e;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg-color);
+            transition: background-color 0.4s ease, color o.4s ease;
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .container {
+            max-width: 950px;
+            width: 100%;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 25px;
+        }
+
+        h1 { margin: 0 0 5px 0; }
+
+        .highlight { color: var(--accent); }
+
+        .section-title {
+            font-size: 1.2rem;
+            margin: 25px 0 10px 0;
+            border-bottom: 2px solid #334155;
+            padding-bottom: 5px;
+            font-weight: bold;
+        }
+
+        .roster-slots {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 10px;
+        }
+
+        .slot {
+            background-color: var(--card-bg);
+            transition: background-color 0.4s ease, border-color 0.4s ease;
+            border: 2px dashed #475569;
+            border-radius: 8px;
+            padding: 15px 5px;
+            text-align: center;
+            min-height: 70px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            font-size: 0.9rem;
+        }
+
+        .slot.filled {
+            border-style: solid;
+            border-color: var(--accent);
+            background-color: #0f172a;
+        }
+
+        .remove-btn {
+            font-size: 0.75rem;
+            color: #ef4444;
+            margin-top: 5px;
+            text-decoration: underline;
+            cursor: pointer;
+        }
+
+        .market-row {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .player-card {
+            background-color: var(--card-bg);
+            transition: background-color 0.4s ease, border-color 0.4s ease;
+            border: 1px solid #334155;
+            border-radius: 8px;
+            padding: 10px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            min-height: 100px;
+        }
+
+        .player-name {
+            font-weight: bold;
+            font-size: 0.9rem;
+            margin-bottom: 4px;
+        }
+
+        .player-pos {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+        }
+
+        .draft-btn {
+            background-color: var(--accent);
+            color: white;
+            border: none;
+            padding: 6px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 0.85rem;
+        }
+
+        .draft-btn:disabled {
+            background-color: #475569;
+            cursor: not-allowed;
+        }
+
+        .controls {
+            text-align: center;
+            margin: 30px 0;
+        }
+
+        .sim-btn {
+            background-color: var(--success);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        .sim-btn:disabled {
+            background-color: #475569;
+            cursor: not-allowed;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-color: rgba(0, 0, 0, 0.8);
+            justify-content: center; align-items: center;
+            z-index: 100;
+        }
+
+        .modal-content {
+            background-color: var(--card-bg);
+            padding: 40px; border-radius: 12px; text-align: center;
+            max-width: 450px; width: 90%; border: 2px solid var(--accent);
+        }
+
+        .result-record {
+            font-size: 3.5rem; font-weight: 900; margin: 20px 0; color: var(--success);
+        }
+
+        .close-btn {
+            background-color: #475569; color: white; border: none;
+            padding: 10px 25px; border-radius: 5px; cursor: pointer;
+        }
+
+               @keyframes trophyFall {
+            0% {
+                transform: translateY(-50px) rotate(0deg);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(100vh) rotate(360deg);
+                opacity: 0;
+            }
+        }
+        .falling-trophy {
+            position: fixed;
+            top: -50px;
+            z-index: 9999;
+            font-size: 2rem;
+            pointer-events: none;
+            animation: trophyFall linear forwards;
+        }
+
+    </style>
+</head>
+<body>
+
+        <header style="margin-bottom: 25px; border-bottom: 2px solid #334155; padding-bottom: 15px;">
+            <h1 style="margin: 0; font-size: 1.8rem; font-weight: 800; letter-spacing: -0.5px;">82-0 Basketball Simulator</h1>
+            <p style="color: var(--text-muted); margin: 5px 0 12px 0; font-size: 0.9rem;">Draft 6 players under an $18 budget. Values compressed for harsh difficulty.</p>
+            
+            <!-- FLEX ROW ALIGNED DIRECTLY UNDER SUBTEXT -->
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <span style="font-size: 0.75rem; font-weight: 800; letter-spacing: 0.5px; color: var(--text-muted);">CHANGE COLOR THEME:</span>
+                <div style="display: flex; gap: 8px; background: #1e293b; padding: 5px 8px; border-radius: 30px; border: 1px solid #334155;">
+                    <button onclick="changeTheme('slate', this)" title="Dark Slate" style="width: 18px; height: 18px; border-radius: 50%; border: 2px solid #f8fafc; background: #3b82f6; cursor: pointer; padding: 0; box-shadow: none; outline: none;"></button>
+                    <button onclick="changeTheme('bulls', this)" title="Bulls Red" style="width: 18px; height: 18px; border-radius: 50%; border: 2px solid transparent; background: #ef4444; cursor: pointer; padding: 0; box-shadow: none; outline: none;"></button>
+                    <button onclick="changeTheme('lakers', this)" title="Lakers Purple" style="width: 18px; height: 18px; border-radius: 50%; border: 2px solid transparent; background: #a855f7; cursor: pointer; padding: 0; box-shadow: none; outline: none;"></button>
+                    <button onclick="changeTheme('celtics', this)" title="Celtics Green" style="width: 18px; height: 18px; border-radius: 50%; border: 2px solid transparent; background: #22c55e; cursor: pointer; padding: 0; box-shadow: none; outline: none;"></button>
+                </div>
+            </div>
+        </header>
+
+<table style="width: 40%; background: var(--card-bg); padding: 15px 20px; border-radius: 8px; font-weight: bold; font-size: 1.1rem; border: 1px solid #334155; margin-bottom: 25px;">
+    <tr>
+        <td style="text-align: left;">Budget Remaining: <span id="budget-display" class="highlight">$18</span></td>
+        <td style="text-align: right;">Lineup Chosen: <span id="count-display" class="highlight">0/6</span></td>
+    </tr>
+</table>
+
+
+
+
+        <div class="section-title">Your 6-Man Rotation</div>
+        <div class="roster-slots" id="roster-slots"></div>
+
+        <div class="controls">
+            <button class="sim-btn" id="sim-btn" disabled onclick="runSimulation()">SIMULATE SEASON</button>
+        </div>
+
+        <div id="market-container"></div>
+    </div>
+
+    <div class="modal" id="result-modal">
+        <div class="modal-content">
+            <h2 id="modal-headline">Season Finished!</h2>
+            <div class="result-record" id="result-record">82 - 0</div>
+            <p id="modal-feedback" style="margin-bottom: 25px; color: var(--text-muted);"></p>
+            <button class="close-btn" onclick="closeModal()">Play Again</button>
+        </div>
+    </div>
+
+    <script>
+        const masterPool = {
+    "PG": [
+        { name: "Magic Johnson", winPower: 194 },
+        { name: "Stephen Curry", winPower: 195 },
+        { name: "Oscar Robertson", winPower: 190 },
+        { name: "Jerry West", winPower: 187 },
+        { name: "Jason Kidd", winPower: 187 },
+        { name: "Steve Nash", winPower: 186 },
+        { name: "John Stockton", winPower: 185 },
+        { name: "Russell Westbrook", winPower: 185 },
+        { name: "Chris Paul", winPower: 183 },
+        { name: "Walt Frazier", winPower: 180 },
+        { name: "Isiah Thomas", winPower: 179 },
+        { name: "Gary Payton", winPower: 179 },
+        { name: "Bob Cousy", winPower: 176 },
+        { name: "Damian Lillard", winPower: 174 },
+        { name: "Kyrie Irving", winPower: 174 },
+        { name: "Luka Doncic", winPower: 172 },
+        { name: "S. Gilgeous-Alexander", winPower: 170 },
+        { name: "Tony Parker", winPower: 168 },
+        { name: "Chauncey Billups", winPower: 167 },
+        { name: "Kyle Lowry", winPower: 164 },
+        { name: "Deron Williams", winPower: 162 },
+        { name: "Penny Hardaway", winPower: 160 },
+        { name: "Jalen Brunson", winPower: 158 },
+        { name: "Tyrese Haliburton", winPower: 156 },
+        { name: "Mike Conley", winPower: 154 },
+        { name: "Rajon Rondo", winPower: 152 },
+        { name: "Mark Price", winPower: 150 },
+        { name: "Baron Davis", winPower: 148 },
+        { name: "Alex Caruso", winPower: 148 },
+        { name: "Derrick White", winPower: 147 },
+        { name: "Gilbert Arenas", winPower: 146 },
+        { name: "Jeremy Lin", winPower: 145 },
+        { name: "Marcus Smart", winPower: 144 },
+        { name: "Kirk Hinrich", winPower: 143 },
+        { name: "Patrick Beverley", winPower: 141 },
+        { name: "Andre Miller", winPower: 140 }
+    ],
+    "SG": [
+        { name: "Michael Jordan", winPower: 197 },
+        { name: "Kobe Bryant", winPower: 194 },
+        { name: "James Harden", winPower: 190 },
+        { name: "Allen Iverson", winPower: 187 },
+        { name: "Clyde Drexler", winPower: 187 },
+        { name: "Dwyane Wade", winPower: 186 },
+        { name: "Tracy McGrady", winPower: 185 },
+        { name: "Reggie Miller", winPower: 182 },
+        { name: "Ray Allen", winPower: 181 },
+        { name: "George Gervin", winPower: 179 },
+        { name: "Vince Carter", winPower: 176 },
+        { name: "Anthony Edwards", winPower: 176 },
+        { name: "Manu Ginobili", winPower: 175 },
+        { name: "Klay Thompson", winPower: 175 },
+        { name: "Devin Booker", winPower: 173 },
+        { name: "Donovan Mitchell", winPower: 172 },
+        { name: "Joe Johnson", winPower: 168 },
+        { name: "DeMar DeRozan", winPower: 166 },
+        { name: "Jaylen Brown", winPower: 165 },
+        { name: "Rip Hamilton", winPower: 163 },
+        { name: "Bradley Beal", winPower: 161 },
+        { name: "Mitch Richmond", winPower: 159 },
+        { name: "CJ McCollum", winPower: 155 },
+        { name: "Zach LaVine", winPower: 152 },
+        { name: "Jason Terry", winPower: 150 },
+        { name: "Jamal Crawford", winPower: 148 },
+        { name: "JJ Redick", winPower: 147 },
+        { name: "Lou Williams", winPower: 145 },
+        { name: "Kyle Korver", winPower: 144 },
+        { name: "Danny Green", winPower: 143 },
+        { name: "Tony Allen", winPower: 142 },
+        { name: "Austin Reaves", winPower: 142 },
+        { name: "Bruce Bowen", winPower: 141 },
+        { name: "Kentavious Caldwell-Pope", winPower: 141 },
+        { name: "Donte DiVincenzo", winPower: 140 },
+        { name: "Immanuel Quickley", winPower: 140 }
+    ],
+    "SF": [
+        { name: "LeBron James", winPower: 197 },
+        { name: "Larry Bird", winPower: 194 },
+        { name: "Kevin Durant", winPower: 193 },
+        { name: "Kawhi Leonard", winPower: 191 },
+        { name: "Julius Erving", winPower: 188 },
+        { name: "Scottie Pippen", winPower: 186 },
+        { name: "Elgin Baylor", winPower: 185 },
+        { name: "Dominique Wilkins", winPower: 184 },
+        { name: "John Havlicek", winPower: 183 },
+        { name: "Rick Barry", winPower: 181 },
+        { name: "Paul Pierce", winPower: 179 },
+        { name: "Carmelo Anthony", winPower: 177 },
+        { name: "Jimmy Butler", winPower: 175 },
+        { name: "Paul George", winPower: 174 },
+        { name: "Grant Hill", winPower: 173 },
+        { name: "Jayson Tatum", winPower: 172 },
+        { name: "Chris Mullin", winPower: 171 },
+        { name: "Bernard King", winPower: 168 },
+        { name: "James Worthy", winPower: 167 },
+        { name: "Alex English", winPower: 165 },
+        { name: "Peja Stojakovic", winPower: 163 },
+        { name: "Andre Iguodala", winPower: 161 },
+        { name: "Rashard Lewis", winPower: 159 },
+        { name: "Brandon Ingram", winPower: 155 },
+        { name: "Mikal Bridges", winPower: 153 },
+        { name: "Luol Deng", winPower: 151 },
+        { name: "OG Anunoby", winPower: 149 },
+        { name: "Hedo Turkoglu", winPower: 147 },
+        { name: "Tayshaun Prince", winPower: 146 },
+        { name: "Michael Porter Jr.", winPower: 145 },
+        { name: "Shane Battier", winPower: 144 },
+        { name: "Trevor Ariza", winPower: 143 },
+        { name: "Robert Horry", winPower: 142 },
+        { name: "Jaden McDaniels", winPower: 141 },
+        { name: "Jae Crowder", winPower: 140 },
+        { name: "Herb Jones", winPower: 140 }
+    ],
+    "PF": [
+        { name: "Tim Duncan", winPower: 196 },
+        { name: "Giannis Antetokounmpo", winPower: 193 },
+        { name: "Kevin Garnett", winPower: 191 },
+        { name: "Karl Malone", winPower: 190 },
+        { name: "Dirk Nowitzki", winPower: 188 },
+        { name: "Charles Barkley", winPower: 187 },
+        { name: "Anthony Davis", winPower: 184 },
+        { name: "Elvin Hayes", winPower: 182 },
+        { name: "Bob Pettit", winPower: 181 },
+        { name: "Pau Gasol", winPower: 178 },
+        { name: "Draymond Green", winPower: 178 },
+        { name: "Chris Bosh", winPower: 176 },
+        { name: "Kevin McHale", winPower: 175 },
+        { name: "Chris Webber", winPower: 174 },
+        { name: "Shawn Kemp", winPower: 173 },
+        { name: "Amar'e Stoudemire", winPower: 172 },
+        { name: "Pascal Siakam", winPower: 170 },
+        { name: "LaMarcus Aldridge", winPower: 169 },
+        { name: "Rasheed Wallace", winPower: 168 },
+        { name: "Elton Brand", winPower: 165 },
+        { name: "Zach Randolph", winPower: 163 },
+        { name: "Zion Williamson", winPower: 161 },
+        { name: "Jermaine O'Neal", winPower: 159 },
+        { name: "Paolo Banchero", winPower: 155 },
+        { name: "Julius Randle", winPower: 153 },
+        { name: "Jaren Jackson Jr.", winPower: 151 },
+        { name: "Aaron Gordon", winPower: 149 },
+        { name: "Serge Ibaka", winPower: 147 },
+        { name: "Paul Millsap", winPower: 146 },
+        { name: "Bobby Portis", winPower: 145 },
+        { name: "Naz Reid", winPower: 144 },
+        { name: "PJ Tucker", winPower: 143 },
+        { name: "Udonis Haslem", winPower: 142 },
+        { name: "Larry Nance Jr.", winPower: 141 },
+        { name: "Christian Wood", winPower: 140 },
+        { name: "Jarred Vanderbilt", winPower: 140 }
+    ],
+    "C": [
+        { name: "Kareem Abdul-Jabbar", winPower: 196 },
+        { name: "Shaquille O'Neal", winPower: 195 },
+        { name: "Hakeem Olajuwon", winPower: 194 },
+        { name: "Wilt Chamberlain", winPower: 193 },
+        { name: "Bill Russell", winPower: 191 },
+        { name: "Nikola Jokic", winPower: 190 },
+        { name: "David Robinson", winPower: 185 },
+        { name: "Moses Malone", winPower: 183 },
+        { name: "Patrick Ewing", winPower: 181 },
+        { name: "Joel Embiid", winPower: 180 },
+        { name: "Dwight Howard", winPower: 179 },
+        { name: "Alonzo Mourning", winPower: 175 },
+        { name: "Bob McAdoo", winPower: 175 },
+        { name: "Bill Walton", winPower: 174 },
+        { name: "Victor Wembanyama", winPower: 173 },
+        { name: "Robert Parish", winPower: 173 },
+        { name: "Artis Gilmore", winPower: 171 },
+        { name: "Rudy Gobert", winPower: 168 },
+        { name: "Ben Wallace", winPower: 167 },
+        { name: "Domantas Sabonis", winPower: 165 },
+        { name: "Karl-Anthony Towns", winPower: 164 },
+        { name: "Bam Adebayo", winPower: 162 },
+        { name: "Vlade Divac", winPower: 159 },
+        { name: "Alperen Sengun", winPower: 155 },
+        { name: "Jarrett Allen", winPower: 153 },
+        { name: "Chet Holmgren", winPower: 151 },
+        { name: "Brook Lopez", winPower: 149 },
+        { name: "Myles Turner", winPower: 147 },
+        { name: "Marcus Camby", winPower: 145 },
+        { name: "Nikola Vucevic", winPower: 144 },
+        { name: "Isaiah Hartenstein", winPower: 143 },
+        { name: "Dereck Lively II", winPower: 142 },
+        { name: "Daniel Gafford", winPower: 141 },
+        { name: "Steven Adams", winPower: 141 },
+        { name: "Ivica Zubac", winPower: 140 },
+        { name: "Mitchell Robinson", winPower: 140 }
+    ]
+};
+
+       const displaySetup = [
+            { label: "Point Guards (PG)", posKey: "PG" },
+            { label: "Shooting Guards (SG)", posKey: "SG" },
+            { label: "Small Forwards (SF)", posKey: "SF" },
+            { label: "Power Forwards (PF)", posKey: "PF" },
+            { label: "Centers (C)", posKey: "C" }
+        ];
+
+        let budget = 18;
+        let selectedPlayers = [];
+        let activeMarketSelection = [];
+        const maxPlayers = 6;
+
+        function sortAndPriceRow(fivePlayers) {
+            fivePlayers.sort((a, b) => a.winPower - b.winPower);
+            fivePlayers.forEach((player, index) => {
+                player.displayedCost = index + 1;
+            });
+            return fivePlayers;
+        }
+
+        function generate6thManRow() {
+            let leftoverPlayers = [];
+            const allPositions = ["PG", "SG", "SF", "PF", "C"];
+            allPositions.forEach(pos => {
+                masterPool[pos].forEach(player => {
+                    if (!activeMarketSelection.some(g => g.players.some(p => p.name === player.name))) {
+                        leftoverPlayers.push({...player, originalPos: pos});
+                    }
+                });
+            });
+
+            leftoverPlayers.sort(() => Math.random() - 0.5);
+            let chosen6thMen = leftoverPlayers.slice(0, 5);
+            
+            chosen6thMen.forEach(player => {
+                player.winPower = player.winPower + 18;
+            });
+
+            sortAndPriceRow(chosen6thMen);
+
+            activeMarketSelection.push({
+                title: "6th Man Node (Inflated Value)",
+                posKey: "6TH",
+                players: chosen6thMen
+            });
+        }
+
+        function init() {
+            activeMarketSelection = [];
+            
+            displaySetup.forEach(group => {
+                let poolCopy = [...masterPool[group.posKey]];
+                poolCopy.sort(() => Math.random() - 0.5);
+                let selectedSample = poolCopy.slice(0, 5);
+                
+                sortAndPriceRow(selectedSample);
+
+                activeMarketSelection.push({
+                    title: group.label,
+                    posKey: group.posKey,
+                    players: selectedSample
+                });
+            });
+
+            generate6thManRow();
+            renderMarket();
+            renderRoster();
+            updateUI();
+        }
+
+        function renderMarket() {
+            const container = document.getElementById('market-container');
+            container.innerHTML = '';
+
+            activeMarketSelection.forEach(group => {
+                const sectionTitle = document.createElement('div');
+                sectionTitle.className = 'section-title';
+                sectionTitle.innerText = group.title;
+                container.appendChild(sectionTitle);
+
+                const row = document.createElement('div');
+                row.className = 'market-row';
+
+                group.players.forEach(player => {
+                    const isDrafted = selectedPlayers.some(p => p.name === player.name);
+                    const rowAlreadyDrafted = selectedPlayers.some(p => p.fromRow === group.posKey);
+                    const canAfford = budget >= player.displayedCost;
+                    const isFull = selectedPlayers.length >= maxPlayers;
+
+                    const card = document.createElement('div');
+                    card.className = 'player-card';
+                    card.innerHTML = `
+                        <div class="player-name">${player.name}</div>
+                        <div class="player-pos">$${player.displayedCost}</div>
+                        <button class="draft-btn" 
+                            ${(isDrafted || rowAlreadyDrafted || !canAfford || isFull) ? 'disabled' : ''} 
+                            onclick="draftPlayer('${group.posKey}', '${player.name}')">
+                            ${isDrafted ? 'Selected' : 'Select'}
+                        </button>
+                    `;
+                    row.appendChild(card);
+                });
+
+                container.appendChild(row);
+            });
+        }
+
+        function renderRoster() {
+            const rosterEl = document.getElementById('roster-slots');
+            rosterEl.innerHTML = '';
+
+            const allRows = ["PG", "SG", "SF", "PF", "C", "6TH"];
+            allRows.forEach((rowKey) => {
+                const slot = document.createElement('div');
+                const player = selectedPlayers.find(p => p.fromRow === rowKey);
+
+                if (player) {
+                    slot.className = 'slot filled';
+                    slot.innerHTML = `
+                        <div style="font-size:0.75rem; color:var(--accent); font-weight:bold;">${rowKey}</div>
+                        <div style="font-weight:bold; font-size:0.85rem;">${player.name}</div>
+                        <div class="remove-btn" onclick="removePlayer('${rowKey}')">Remove</div>
+                    `;
+                } else {
+                    slot.className = 'slot';
+                    slot.innerHTML = `
+                        <div style="font-size:0.75rem; color:var(--text-muted); font-weight:bold;">${rowKey}</div>
+                        <div style="color: var(--text-muted); font-size:0.8rem;">Empty</div>
+                    `;
+                }
+                rosterEl.appendChild(slot);
+            });
+        }
+
+        function updateUI() {
+            document.getElementById('budget-display').innerText = `$${budget}`;
+            document.getElementById('count-display').innerText = `${selectedPlayers.length}/${maxPlayers}`;
+            document.getElementById('sim-btn').disabled = selectedPlayers.length !== maxPlayers;
+        }
+
+        function draftPlayer(rowKey, playerName) {
+            const group = activeMarketSelection.find(g => g.posKey === rowKey);
+            const player = group.players.find(p => p.name === playerName);
+            
+            if (player && budget >= player.displayedCost && selectedPlayers.length < maxPlayers) {
+                selectedPlayers.push({
+                    ...player,
+                    fromRow: rowKey
+                });
+                budget -= player.displayedCost;
+                renderMarket();
+                renderRoster();
+                updateUI();
+            }
+        }
+
+        function removePlayer(rowKey) {
+            const index = selectedPlayers.findIndex(p => p.fromRow === rowKey);
+            if (index !== -1) {
+                budget += selectedPlayers[index].displayedCost;
+                selectedPlayers.splice(index, 1);
+                renderMarket();
+                renderRoster();
+                updateUI();
+            }
+        }
+
+       let tickerInterval = null;
+
+        const gameEvents = [
+            "drops 50 points in an absolute masterclass!",
+            "locks down the perimeter with 5 steals in a dominant defensive display.",
+            "iced the game with a cold-blooded buzzer-beating three!",
+            "dishes out 15 assists, completely orchestrating the floor.",
+            "grabs 20 boards, completely controlling the glass tonight.",
+            "shoots a perfect 6-for-6 from downtown in a massive scoring spark.",
+            "blocks a potential game-winning layup at the rim to seal the night.",
+            "brings the crowd to its feet with a vicious posterizing dunk!",
+            "sparks an incredible 15-0 run all by himself off the bench.",
+            "forces a crucial late turnover to stop an opposing comeback.",
+            "wakes up the offense with consecutive deep transition triples.",
+            "jumps passing lanes perfectly for an easy breakaway slam.",
+            "goes on an absolute tear scoring 12 straight points.",
+            "orchestrates a flawless fastbreak attack to blow the game wide open."
+        ];
+
+        const lossEvents = [
+            "hits a cold shooting slump, throwing off the offensive rhythm.",
+            "sprains his knee chasing a loose ball and heads to the locker room.",
+            "foul trouble forces him to the bench early in the first half.",
+            "suffers a minor ankle tweak, forcing a temporary rotation shift.",
+            "gets ejected after picking up two rapid technical fouls.",
+            "turns the ball over on three straight possessions during a sloppy stretch.",
+            "sprains his wrist on a hard fall but plays through the pain.",
+            "struggles heavily with efficiency, shooting 3-for-18 from the field.",
+            "tweaks his hamstring in transition and sits out the fourth quarter.",
+            "gets trapped in elite double-teams, stalling out the halfcourt sets.",
+            "gets into a heated shouting match with the opposing frontcourt.",
+            "sprains his thumb contesting a shot but stays on the floor.",
+            "misses two critical free throws late in a tight, pressure-filled window.",
+            "gets completely locked down by a defensive specialist.",
+            "suffers a painful calf cramp during an intense overtime battle."
+        ];
+
+        function skipSimulation(finalWins, finalLosses, totalPoints) {
+            if (tickerInterval) clearInterval(tickerInterval);
+            document.getElementById('result-record').innerText = `${finalWins} - ${finalLosses}`;
+            let modalFeedback = document.getElementById('modal-feedback');
+            modalFeedback.innerHTML = `<div style="color:var(--accent); font-weight:bold; text-align:center; margin-bottom:10px;">⚡ SEASON SIMULATION SKIPPED ⚡</div>`;
+            let skipLine = document.createElement('div');
+            skipLine.style.cssText = "padding:10px; background:#1e293b; border-radius:4px; font-size:0.9rem; border-left:4px solid var(--accent);";
+            skipLine.innerHTML = `Your squad completed the 82-game campaign instantly. Final standing locked at <strong>${finalWins} wins</strong> and <strong>${finalLosses} losses</strong>.`;
+            modalFeedback.appendChild(skipLine);
+            finalizeSimUI(finalWins, totalPoints);
+        }
+
+        function finalizeSimUI(wins, totalPoints) {
+            if (wins === 82) {
+                if (typeof lifetimeRings !== 'undefined') {
+                    lifetimeRings++;
+                    localStorage.setItem("lifetimeRings", lifetimeRings);
+                }
+            }
+            let feedbackText = "";
+            if (wins === 82) feedbackText = `🏆 PERFECT SEASON! Total Power: ${totalPoints}. Your ball knowledge forged historical immortality!`;
+            else if (wins >= 79) feedbackText = `Heartbreak! Total Power: ${totalPoints}. You know ball and built an elite squad that barely messed up.`;
+            else if (wins >= 60) feedbackText = `Championship Tier! Total Power: ${totalPoints}. You know ball, but are unlucky.`;
+            else if (wins >= 41) feedbackText = `Playoff Bound. Total Power: ${totalPoints}. You know a bit of ball, but you couldn't find steals.`;
+            else feedbackText = `Draft Room Disaster. Total Power: ${totalPoints}. You have 0 ball knowledge.`;
+            document.getElementById('modal-headline').innerText = wins === 82 ? "🏆 82-0 UNDEFEATED 🏆" : "Season Results";
+            if (wins === 82) triggerChampionshipRain();
+            let summaryBlock = document.createElement('div');
+            summaryBlock.style.cssText = "margin-top:15px; font-weight:bold; color:var(--text); text-align:center;";
+            summaryBlock.innerText = feedbackText;
+            let modalFeedback = document.getElementById('modal-feedback');
+            modalFeedback.appendChild(summaryBlock);
+            modalFeedback.scrollTop = modalFeedback.scrollHeight;
+            let skipContainer = document.getElementById('skip-link-container');
+            if (skipContainer) skipContainer.remove();
+            if (typeof updateStreakTracker === 'function') updateStreakTracker();
+        }
+            function runSimulation() {
+            if (typeof totalDrafts !== 'undefined') {
+                totalDrafts++;
+                localStorage.setItem("totalDrafts", totalDrafts);
+            }
+            
+            let rawPoints = selectedPlayers.reduce((sum, p) => sum + p.winPower, 0);
+            
+            let totalPoints = rawPoints;
+            if (rawPoints > 850) {
+                totalPoints = 850 + Math.floor((rawPoints - 850) * 0.75);
+            }
+
+            if (selectedPlayers.some(p => p.name === "Jeremy Lin")) {
+                totalPoints = 5000;
+            }
+
+            let wins = 0;
+            let losses = 0;
+
+            if (totalPoints >= 1000) {
+                let basePercentage = 5;
+                if (totalPoints > 1080) {
+                    basePercentage = 5 + ((totalPoints - 1080) / 120) * 45;
+                }
+                if (totalPoints === 5000) {
+                    basePercentage = 100;
+                }
+                let rngRoll = Math.random() * 100;
+                if (rngRoll <= basePercentage) {
+                    wins = 82;
+                    losses = 0;
+                } else {
+                    wins = Math.floor(Math.random() * 3) + 79;
+                    losses = 82 - wins;
+                }
+            } else {
+                let baseWins = Math.floor((totalPoints / 1000) * 75);
+                let variance = Math.floor(Math.random() * 5) - 2;
+                wins = baseWins + variance;
+                wins = Math.max(0, Math.min(78, wins));
+                losses = 82 - wins;
+            }
+            let schedule = new Array(82).fill(true);
+            let lossPositions = [];
+            while (lossPositions.length < losses) {
+                let randomPos = Math.floor(Math.random() * 82);
+                if (!lossPositions.includes(randomPos)) {
+                    lossPositions.push(randomPos);
+                    schedule[randomPos] = false;
+                }
+            }
+            document.getElementById('result-modal').style.display = 'flex';
+            document.getElementById('modal-headline').innerText = "Simulating 82-Game Season...";
+            document.getElementById('result-record').innerText = "0 - 0";
+            let modalFeedback = document.getElementById('modal-feedback');
+            modalFeedback.style.cssText = "font-family:monospace; height:140px; overflow-y:auto; background:#0f172a; padding:10px; border-radius:6px; text-align:left; font-size:0.85rem; border:1px solid #334155; position:relative;";
+            modalFeedback.innerHTML = "";
+            let modalContent = document.querySelector('.modal-content');
+            let oldSkip = document.getElementById('skip-link-container');
+            if (oldSkip) oldSkip.remove();
+            let skipContainer = document.createElement('div');
+            skipContainer.id = 'skip-link-container';
+            skipContainer.style.cssText = "margin-top:10px; text-align:right;";
+            skipContainer.innerHTML = `<span style="font-size:0.85rem; color:var(--text-muted); text-decoration:underline; cursor:pointer;" onclick="skipSimulation(${wins}, ${losses}, ${totalPoints})">Skip simulation fast ⏩</span>`;
+            modalContent.insertBefore(skipContainer, document.getElementById('modal-feedback').nextSibling);
+                     let currentGame = 1;
+            let activeWins = 0;
+            let activeLosses = 0;
+            function tickerLoop() {
+                if (currentGame <= 82) {
+                    let isWin = schedule[currentGame - 1];
+                    if (isWin) activeWins++; else activeLosses++;
+
+                    let randomPlayer = selectedPlayers[Math.floor(Math.random() * selectedPlayers.length)].name;
+                    let randomEvent = isWin 
+                        ? gameEvents[Math.floor(Math.random() * gameEvents.length)]
+                        : lossEvents[Math.floor(Math.random() * lossEvents.length)];
+                    
+                    let logLine = document.createElement('div');
+                    logLine.style.marginBottom = "4px";
+                    logLine.innerHTML = `<span style="color:var(--text-muted);">[G:${currentGame}]</span> <span style="color:${isWin ? 'var(--success)' : '#ef4444'}; font-weight:bold;">${isWin ? 'WIN' : 'LOSS'}</span> - <span>${randomPlayer}</span> ${randomEvent}`;
+                    modalFeedback.appendChild(logLine);
+                    modalFeedback.scrollTop = modalFeedback.scrollHeight;
+
+                    document.getElementById('result-record').innerText = `${activeWins} - ${activeLosses}`;
+                    currentGame++;
+                } else {
+                    clearInterval(tickerInterval);
+                    finalizeSimUI(wins, totalPoints);
+                }
+            }
+            tickerInterval = setInterval(tickerLoop, 40);
+
+        }
+
+
+        function closeModal() {
+            document.getElementById('result-modal').style.display = 'none';
+            budget = 18;
+            selectedPlayers = [];
+            init();
+        }
+
+       function changeTheme(theme, targetButton) {
+            const root = document.documentElement;
+            
+            if (targetButton) {
+                const buttons = targetButton.parentElement.querySelectorAll('button');
+                buttons.forEach(btn => btn.style.borderColor = 'transparent');
+                targetButton.style.borderColor = '#f8fafc';
+            }
+
+            if (theme === 'bulls') {
+                root.style.setProperty('--accent', '#ef4444');
+                root.style.setProperty('--accent-hover', '#dc2626');
+            } else if (theme === 'lakers') {
+                root.style.setProperty('--accent', '#a855f7');
+                root.style.setProperty('--accent-hover', '#9333ea');
+            } else if (theme === 'celtics') {
+                root.style.setProperty('--accent', '#22c55e');
+                root.style.setProperty('--accent-hover', '#16a34a');
+            } else {
+                root.style.setProperty('--accent', '#3b82f6');
+                root.style.setProperty('--accent-hover', '#2563eb');
+            }
+        }
+
+        init();
+               function triggerChampionshipRain() {
+            const emojis = ["🏆", "💍", "👑", "✨", "⭐"];
+            const container = document.body;
+            let count = 0;
+            const rainInterval = setInterval(() => {
+                if (count >= 100) {
+                    clearInterval(rainInterval);
+                    return;
+                }
+                const element = document.createElement("div");
+                element.className = "falling-trophy";
+                element.innerText = emojis[Math.floor(Math.random() * emojis.length)];
+                element.style.left = Math.random() * 100 + "vw";
+                const speed = Math.random() * 2 + 2;
+                element.style.animationDuration = speed + "s";
+                element.style.fontSize = Math.random() * 1.5 + 1.5 + "rem";
+                container.appendChild(element);
+                setTimeout(() => { element.remove(); }, speed * 1000);
+                count++;
+            }, 80);
+        }
+
+    </script>
+</body>
+</html>
+
